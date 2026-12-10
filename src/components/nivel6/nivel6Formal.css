@@ -1,0 +1,56 @@
+/* Menú lateral del nivel 6 en versión clara y formal (igual criterio que el nivel 2).
+   Solo en modo claro: el modo oscuro conserva su aspecto. */
+.mi-shell:not(.mi-shell--dark) { background: #ffffff; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 {
+  background: #ffffff;
+  color: #1a303e;
+  border-right: 1px solid #e2e6e9;
+  box-shadow: none;
+}
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-sidebar-brand { padding: 16px 14px 12px; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-sidebar-close { color: #64748b; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-sidebar-close:hover { background: #f6f8f9; color: #1a303e; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-sidebar-divider { background: #e2e6e9; margin: 0 14px 10px; }
+
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item {
+  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; gap: 10px;
+}
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item:hover { background: #f6f8f9; transform: none; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item.active { background: rgba(13, 58, 73, 0.07); border-color: transparent; box-shadow: none; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item.active::before { left: 0; top: 7px; bottom: 7px; width: 3px; background: #1a303e; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-icon { background: transparent; color: #64748b; width: 24px; height: 24px; border-radius: 0; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item.active .mi-nav-icon { background: transparent; color: #1a303e; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-title { color: #1a303e; font-weight: 400; font-size: 13px; letter-spacing: 0; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item.active .mi-nav-title { color: #1a303e; font-weight: 500; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-arrow { color: #94a3b8; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item.active .mi-nav-arrow,
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item:hover .mi-nav-arrow { color: #1a303e; transform: none; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-item .mi-nav-arrow--group.open { color: #1a303e; }
+
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-subitem { color: #475569; font-size: 12.5px; font-weight: 400; border-radius: 8px; padding-left: 44px; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-subitem:hover { background: #f6f8f9; color: #1a303e; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-subitem.active { background: rgba(13, 58, 73, 0.07); color: #1a303e; font-weight: 500; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-dot { background: #94a3b8; width: 5px; height: 5px; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-nav-subitem.active .mi-nav-dot { background: #1a303e; }
+
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-sidebar-footer { border-top: 1px solid #e2e6e9; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-user-row { background: transparent; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-user-avatar { background: #1a303e; font-weight: 500; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-user-name { color: #1a303e; font-weight: 500; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-user-role { color: #64748b; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-logout-btn,
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-modo-toggle-btn { border: 1px solid #d3dce3; background: #fff; color: #475569; font-weight: 400; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-logout-btn:hover { background: #f8eaea; border-color: #d9b4b4; color: #8c3b3b; }
+.mi-shell:not(.mi-shell--dark) .mi-sidebar--n6 .mi-modo-toggle-btn:hover { background: #f6f8f9; border-color: #b9c6d0; color: #1a303e; }
+
+/* ---------- CONTENIDO DEL NIVEL 6: formal, liviano y compacto (pensado para pantalla de notebook) ---------- */
+.mi-main { zoom: 0.9; }
+.mi-main,
+.mi-main *:not(svg):not(svg *) {
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  letter-spacing: 0 !important;
+}
+/* Letra fina en todo; solo títulos, encabezados de tabla y énfasis explícitos llevan un peso medio. */
+.mi-main *:not(svg):not(svg *) { font-weight: 400 !important; }
+.mi-main h1, .mi-main h2, .mi-main h3, .mi-main h4,
+.mi-main th, .mi-main strong, .mi-main b { font-weight: 500 !important; }

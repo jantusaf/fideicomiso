@@ -18,6 +18,7 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 
 import '../movimientos2/menuizq7.css';
+import './nivel6Formal.css';
 
 const MODO_OSCURO_STORAGE_KEY = "nivel6_modo_oscuro";
 
