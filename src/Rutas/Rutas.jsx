@@ -97,6 +97,7 @@ import Resumeness6 from '../Paginas/nivel6/resumen6'
 import ComparativoNiv6 from '../Paginas/nivel6/comparativo'
 import FlujoPitNiv6 from '../Paginas/nivel6/flujopit'
 import DevengadoPitNiv6 from '../Paginas/nivel6/devengadopit'
+import CuotasPitNiv6 from '../Paginas/nivel6/cuotaspit'
 import FlujoProyectadoNiv6 from '../Paginas/nivel6/flujoproyectado'
 import FlujoDiferenciaNiv6 from '../Paginas/nivel6/flujodiferencia'
 import FlujoDeudoresNiv6 from '../Paginas/nivel6/flujodeudores'
@@ -183,6 +184,7 @@ const Rutas = [
 			{ path: '/nivel6/carga', element: <Cargaa1 /> },
 			{ path: '/nivel6/flujopit', element: <FlujoPitNiv6 /> },
 			{ path: '/nivel6/devengadopit', element: <DevengadoPitNiv6 /> },
+			{ path: '/nivel6/cuotaspit', element: <CuotasPitNiv6 /> },
 			{ path: '/nivel6/flujoproyectado', element: <FlujoProyectadoNiv6 /> },
 			{ path: '/nivel6/flujodiferencia', element: <FlujoDiferenciaNiv6 /> },
 			{ path: '/nivel6/flujodeudores', element: <FlujoDeudoresNiv6 /> },

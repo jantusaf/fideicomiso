@@ -50,6 +50,7 @@ const menuItems = [
     children: [
       { text: 'Flujo de fondos', path: '/nivel6/flujopit', accent: '#148d8d', accentSoft: 'rgba(20, 141, 141, 0.22)' },
       { text: 'Devengado mensual', path: '/nivel6/devengadopit', accent: '#148d8d', accentSoft: 'rgba(20, 141, 141, 0.22)' },
+      { text: 'Cuotas PIT', path: '/nivel6/cuotaspit', accent: '#148d8d', accentSoft: 'rgba(20, 141, 141, 0.22)' },
       { text: 'Deudores', path: '/nivel6/flujodeudores', accent: '#d9534f', accentSoft: 'rgba(217, 83, 79, 0.22)' },
     ],
   },
