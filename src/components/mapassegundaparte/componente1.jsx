@@ -1357,10 +1357,12 @@ const toggleTodasLasZonas = () => {
         if (!mostrarEtiquetas) return null;
         const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
-        const fontSize = clamp(7 + (zoomActual - 16) * 1.5, 7, 14);
-        const paddingY = clamp(2 + (zoomActual - 16) * 0.8, 2, 8);
-        const paddingX = clamp(3 + (zoomActual - 16) * 0.6, 3, 10);
-        const maxWidth = clamp(60 + (zoomActual - 16) * 15, 60, 120);
+        // Letra chica con el mapa lejos y cada vez más grande al acercarse.
+        const esSatelite = tipoMapa === "satelite";
+        const fontSize = clamp(6 + (zoomActual - 15) * 1.3, 6, 12);
+        const paddingY = clamp(1 + (zoomActual - 15) * 0.6, 1, 6);
+        const paddingX = clamp(2 + (zoomActual - 15) * 0.6, 2, 8);
+        const maxWidth = clamp(50 + (zoomActual - 15) * 14, 50, 110);
 
         return (
             <>
@@ -1394,7 +1396,7 @@ const toggleTodasLasZonas = () => {
                                     icon={L.divIcon({
                                         className: "sc-labelIcon",
                                         html: `
-    <div class="sc-labelBubble" style="
+    <div class="sc-labelBubble${esSatelite ? " sc-labelBubble--sat" : ""}" style="
       font-size:${fontSize}px;
       padding:${paddingY}px ${paddingX}px;
       max-width:${maxWidth}px;
@@ -2955,53 +2957,72 @@ useEffect(() => {
                         })
                     }
 
-                    {/* Labels de dato1 — solo capas de zonas */}
-                    {zoomActual >= 16 && [
-                        "ic3", "ic42", "ib2", "ib3", "area5", "ib5", "area6",
-                        "invicoresidencial", "invicomontana", "parc1", "parc2", "parc3",
-                        "area1", "area2", "zonaesperanza", "area4",
-                        "mensura31548Unuevo", "verdumzalazar", "Mensura30922U", "zona-arroyo",
-                        "nuevazona", "ejercitoarg",
-                        "hipico1", "hipico2", "hipico3", "hipico4",
-                        "unidad-ejecutora1", "unidad-ejecutora2", "unidad-ejecutora3",
-                    ].map((capa) => {
-                        if (capa === "verdumzalazar") {
-                            if (!capasActivas.mensura31548Unuevo) return null;
-                        } else if (!capasActivas[capa] && !capasActivas.clubesHipico) return null;
-                        if (!geojsonData[capa]) return null;
-                        return geojsonData[capa].features.map((feature) => {
-                            const id = feature?.properties?.id;
-                            const poligono = buscarPoligonoDB(poligonosGuardados, id, capa);
-                            const dato = poligono?.dato1;
-                            if (!dato) return null;
-                            let center;
-                            try { center = getCentroideAproximado(feature.geometry); } catch { return null; }
-                            if (!center) return null;
-                            return (
-                                <Marker
-                                    key={`label-${capa}-${id}-${geoJsonKey}`}
-                                    position={center}
-                                    interactive={false}
-                                    icon={L.divIcon({
-                                        className: "",
-                                        html: `<div style="
-                                            background: rgba(0,0,0,0.72);
-                                            color: #fff;
-                                            font-size: 11px;
-                                            font-weight: 600;
-                                            padding: 3px 7px;
-                                            border-radius: 4px;
-                                            white-space: nowrap;
-                                            pointer-events: none;
-                                            box-shadow: 0 1px 4px rgba(0,0,0,0.5);
-                                        ">${dato}</div>`,
-                                        iconSize: null,
-                                        iconAnchor: [0, 0],
-                                    })}
-                                />
-                            );
+                    {/* Labels de dato1 — solo capas de zonas. Si dos se pisarían en pantalla, se muestra una sola. Se ocultan cuando "Mostrar leyenda" está activo. */}
+                    {zoomActual >= 16 && mapa && !mostrarEtiquetas && (() => {
+                        const CAPAS_ETIQUETA = [
+                            "ic3", "ic42", "ib2", "ib3", "area5", "ib5", "area6",
+                            "invicoresidencial", "invicomontana", "parc1", "parc2", "parc3",
+                            "area1", "area2", "zonaesperanza", "area4",
+                            "mensura31548Unuevo", "verdumzalazar", "Mensura30922U", "zona-arroyo",
+                            "nuevazona", "ejercitoarg",
+                            "hipico1", "hipico2", "hipico3", "hipico4",
+                            "unidad-ejecutora1", "unidad-ejecutora2", "unidad-ejecutora3",
+                        ];
+                        // Letra algo más chica con el mapa lejos y un poco mayor al acercarse.
+                        const tamano = Math.max(9, Math.min(12, 9 + (zoomActual - 16) * 1));
+                        const candidatos = [];
+                        for (const capa of CAPAS_ETIQUETA) {
+                            if (capa === "verdumzalazar") {
+                                if (!capasActivas.mensura31548Unuevo) continue;
+                            } else if (!capasActivas[capa] && !capasActivas.clubesHipico) continue;
+                            if (!geojsonData[capa]) continue;
+                            for (const feature of geojsonData[capa].features) {
+                                const id = feature?.properties?.id;
+                                const dato = buscarPoligonoDB(poligonosGuardados, id, capa)?.dato1;
+                                if (!dato) continue;
+                                let center;
+                                try { center = getCentroideAproximado(feature.geometry); } catch { continue; }
+                                if (!center) continue;
+                                candidatos.push({ capa, id, dato, center });
+                            }
+                        }
+                        // Se van aceptando de a una; la que choca con otra ya aceptada queda oculta (aparece al acercar el zoom).
+                        const ocupadas = [];
+                        const visibles = candidatos.filter((c) => {
+                            const pt = mapa.project([c.center.lat, c.center.lng], zoomActual);
+                            const ancho = String(c.dato).length * tamano * 0.62 + 14;
+                            const alto = tamano + 10;
+                            const caja = { x1: pt.x - ancho / 2, x2: pt.x + ancho / 2, y1: pt.y - alto / 2, y2: pt.y + alto / 2 };
+                            const choca = ocupadas.some((o) => caja.x1 < o.x2 && caja.x2 > o.x1 && caja.y1 < o.y2 && caja.y2 > o.y1);
+                            if (!choca) ocupadas.push(caja);
+                            return !choca;
                         });
-                    })}
+                        return visibles.map(({ capa, id, dato, center }) => (
+                            <Marker
+                                key={`label-${capa}-${id}-${geoJsonKey}`}
+                                position={center}
+                                interactive={false}
+                                icon={L.divIcon({
+                                    className: "",
+                                    html: `<div style="
+                                        transform: translate(-50%, -50%);
+                                        background: rgba(0,0,0,0.72);
+                                        color: #fff;
+                                        font-size: ${tamano}px;
+                                        font-weight: 600;
+                                        padding: 2px 6px;
+                                        border-radius: 4px;
+                                        white-space: nowrap;
+                                        display: inline-block;
+                                        pointer-events: none;
+                                        box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+                                    ">${dato}</div>`,
+                                    iconSize: [0, 0],
+                                    iconAnchor: [0, 0],
+                                })}
+                            />
+                        ));
+                    })()}
 
                    {capasActivas.judicializados &&
     geojsonData.judicializados && (
