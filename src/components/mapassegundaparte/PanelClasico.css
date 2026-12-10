@@ -1,0 +1,48 @@
+/* Panel lateral clásico (niveles 2 y 5): misma paleta que el visor PIT (azul marino y turquesa). */
+.mapa-contenedor:not(.pit-pro) .panel-lateral {
+  background: #f4f7f9;
+  border-right: 1px solid #d8e2e8;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+.mapa-contenedor:not(.pit-pro) .logo-container {
+  background: transparent; padding: 4px 0 12px; box-shadow: none; border: 0; border-bottom: 1px solid #d8e2e8; border-radius: 0;
+}
+.mapa-contenedor:not(.pit-pro) .grupo-titulo { color: #083b5c; font-size: 11px; letter-spacing: 0.12em; }
+.mapa-contenedor:not(.pit-pro) .grupo-badge { background: #083b5c; }
+.mapa-contenedor:not(.pit-pro) .panel-lateral input[type="checkbox"] { accent-color: #083b5c; }
+.mapa-contenedor:not(.pit-pro) .capa-item { color: #0b2a3a; }
+.mapa-contenedor:not(.pit-pro) .capa-item:hover { background: #e8f1f4; }
+.mapa-contenedor:not(.pit-pro) .subcapas { border-left-color: #b7d3d8; }
+.mapa-contenedor:not(.pit-pro) .tipo-mapa-label { color: #5f7a88; }
+.mapa-contenedor:not(.pit-pro) .tipo-mapa-btn { border: 1px solid #d3e0e6; background: #fff; color: #4d6877; border-radius: 12px; }
+.mapa-contenedor:not(.pit-pro) .tipo-mapa-btn:hover { border-color: #083b5c; background: #eef3f6; color: #083b5c; }
+.mapa-contenedor:not(.pit-pro) .tipo-mapa-btn.activo {
+  border-color: #083b5c; color: #fff; background: #083b5c; box-shadow: none;
+}
+.mapa-contenedor:not(.pit-pro) .panel-toggle-btn { background: #083b5c; }
+.mapa-contenedor:not(.pit-pro) .panel-toggle-btn:hover { background: #0b4f6e; }
+
+.pc-pie {
+  position: sticky; bottom: -18px; margin: 14px -18px -18px; padding: 12px 18px 14px; background: #f4f7f9;
+  border-top: 1px solid #d8e2e8; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.pc-pie__usuario { font-size: 12px; font-weight: 600; color: #5f7a88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-salir {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; cursor: pointer; flex-shrink: 0;
+  border: 0; border-radius: 8px; background: transparent; color: #083b5c;
+  font: inherit; font-size: 12.5px; font-weight: 700; transition: background 0.15s, color 0.15s;
+}
+.pc-salir:hover { background: #083b5c; color: #fff; }
+.pc-planilla {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border: 0; border-radius: 11px;
+  cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; color: #fff;
+  background: #083b5c; box-shadow: none; transition: filter 0.15s;
+}
+.pc-planilla:hover:not(:disabled) { filter: brightness(1.25); }
+.pc-planilla:disabled { background: #9db3bd; box-shadow: none; cursor: default; }
+.pc-segmento { display: flex; padding: 3px; border-radius: 11px; background: #e3ecf0; border: 1px solid #d3e0e6; }
+.pc-segmento button {
+  flex: 1; padding: 7px 0; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  background: transparent; color: #4d6877; transition: all 0.15s;
+}
+.pc-segmento button.activo { background: #083b5c; color: #fff; box-shadow: none; }

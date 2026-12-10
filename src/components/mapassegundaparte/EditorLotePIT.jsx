@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import servicioPitLotes from "../../services/pitLotes";
-import { ESTADOS_PIT, GRUPOS_FLAGS, SITUACIONES_PIT } from "./pitLotesUtil";
-
-const TEXTOS = ["manzana", "lote", "medidas", "superficie", "empresa", "observaciones"];
-const FLAGS = GRUPOS_FLAGS.flatMap((g) => g.campos.map((c) => c.campo));
+import { ESTADOS_PIT, GRUPOS_FLAGS, SITUACIONES_PIT, armarCambiosPit } from "./pitLotesUtil";
 
 const estiloInput = {
     width: "100%", boxSizing: "border-box", padding: "7px 9px", fontSize: 13,
@@ -43,10 +40,7 @@ export default function EditorLotePIT({ lote, onCerrar, onGuardado, enfocar, emp
         setGuardando(true);
         setError("");
         try {
-            const cambios = { estado: form.estado, empresa_tipo: form.empresa_tipo || "", situacion: form.situacion || "" };
-            TEXTOS.forEach((c) => { cambios[c] = form[c] ?? ""; });
-            FLAGS.forEach((c) => { cambios[c] = Number(form[c]) === 1; });
-            const fila = await servicioPitLotes.guardar(lote.id, cambios);
+            const fila = await servicioPitLotes.guardar(lote.id, armarCambiosPit(form));
             onGuardado(fila);
         } catch (e) {
             const respuesta = e?.response;

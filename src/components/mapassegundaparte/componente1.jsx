@@ -4,6 +4,7 @@ import { useMapEvents } from "react-leaflet";
 
 import "leaflet/dist/leaflet.css";
 import "./MapaConCapas.css";
+import "./PanelClasico.css";
 import parcasLogo from "../../Assets/marcas.png";
 import L from "leaflet";
 import serviciolotes from "../../services/lotes";
@@ -16,7 +17,10 @@ import servicioPitLotes from "../../services/pitLotes";
 import EditorLotePIT from "./EditorLotePIT";
 import FichaLotePIT from "./FichaLotePIT";
 import { exportarPlanillaPIT } from "./exportarPlanillaPIT";
-import { ESTADOS_PIT, estadoPit, resumenFlags } from "./pitLotesUtil";
+import { ESTADOS_PIT, estadoPit, resumenFlags, armarCambiosPit } from "./pitLotesUtil";
+import TablaLotesPIT from "./TablaLotesPIT";
+import { PitPanelCapas, PitBarraSuperior, PitIndicadores, PitLeyenda, PitCargando } from "./PitPro";
+import { iconoPinPro, tamanoPinPorZoom, tooltipPro, resumenPit } from "./pitMapaUtil";
 
 // Datos de un pin leidos de su ficha de texto (origen: los .geojson). Se usan mientras el pin
 // no tenga datos propios en la base, y como respaldo de los campos que la carga inicial no pudo leer.
@@ -82,7 +86,7 @@ const crearFetchGeo = (soloPIT) => (url, ...resto) => {
 };
 
 const MapaConCapas = () => {
-    const { logout, nivel } = useAuth();
+    const { logout, nivel, user } = useAuth();
     const soloPIT = Number(nivel) === NIVEL_VISOR_PIT;
     const puedeEditarPIT = Number(nivel) === NIVEL_VISOR_PIT; // el visor PIT (nivel 8) es quien edita los lotes
     const fetchGeo = crearFetchGeo(soloPIT);
@@ -553,6 +557,7 @@ const toggleTodasLasZonas = () => {
     const [pitListo, setPitListo] = useState(false);
     const [editorAbierto, setEditorAbierto] = useState(false);
     const [editorFoco, setEditorFoco] = useState(null); // campo que recibe el cursor al abrir el formulario (ej: "empresa")
+    const [vista, setVista] = useState("mapa"); // "mapa" o "tabla" (la tabla se monta sobre el area del mapa)
 
     // Nombres de empresa ya cargados, para elegirlos de una lista al editar (evita variantes del mismo nombre).
     const empresasSugeridas = useMemo(
@@ -594,16 +599,126 @@ const toggleTodasLasZonas = () => {
     // Datos que muestran el tooltip y la ficha de un pin (con lo que hay hoy en la base).
     const datosPin = (feature, estadoGrupo) => construirDatosPin(pitInfo[feature.properties.id], feature, estadoGrupo);
 
-    // Planilla Excel con todos los lotes y sus datos actuales (los mismos que muestra la ficha).
-    const descargarPlanilla = () => {
-        const datos = [];
+    // Un registro por lote con los datos actuales (los mismos que muestra la ficha). Lo usan la tabla y la planilla Excel.
+    const filasPit = useMemo(() => {
+        const filas = [];
         for (const { capa, valor } of ESTADOS_PIT) {
             for (const feature of geojsonData[capa]?.features || []) {
                 const info = pitInfo[feature.properties?.id];
-                datos.push({ id: feature.properties?.id, ...construirDatosPin(info, feature, info?.estado || valor) });
+                const datos = construirDatosPin(info, feature, info?.estado || valor);
+                filas.push({ id: feature.properties?.id, ...datos, color: estadoPit(datos.estadoClave)?.color, feature });
             }
         }
-        exportarPlanillaPIT(datos);
+        return filas;
+    }, [geojsonData, pitInfo]);
+
+    // Planilla Excel con todos los lotes y sus datos actuales.
+    const descargarPlanilla = () => exportarPlanillaPIT(filasPit);
+
+    // ---- Visor "pro" de nivel 8: indicadores, buscador, encuadre y modo presentación ----
+    const [presentacion, setPresentacion] = useState(false);
+    const resumen = useMemo(() => resumenPit(filasPit), [filasPit]);
+    const encuadradoRef = React.useRef(false);
+
+    const alternarEstadoPit = (capa) => setCapasActivas((prev) => ({ ...prev, [capa]: !prev[capa] }));
+
+    const alternarSubSur = (clave) => {
+        if (!capasActivas["Planificación Sección Sur"]) setCapasActivas((prev) => ({ ...prev, "Planificación Sección Sur": true }));
+        setSubCapasSur((prev) => ({ ...prev, [clave]: !prev[clave] }));
+    };
+
+    // Encuadra el mapa en todos los lotes del Parque (deja lugar para la barra superior, los indicadores y la leyenda).
+    const centrarEnPit = () => {
+        if (!mapa || filasPit.length === 0) return;
+        const puntos = filasPit
+            .map((f) => f.feature?.geometry?.coordinates)
+            .filter((c) => Array.isArray(c))
+            .map(([lng, lat]) => [lat, lng]);
+        if (puntos.length === 0) return;
+        mapa.fitBounds(L.latLngBounds(puntos), { paddingTopLeft: [60, 200], paddingBottomRight: [60, 70], maxZoom: 18 });
+    };
+
+    // Vuela hasta un lote elegido en el buscador y abre su ficha.
+    const elegirLotePit = (fila) => {
+        setVista("mapa");
+        const coords = fila.feature?.geometry?.coordinates;
+        if (mapa && Array.isArray(coords)) {
+            mapa.flyTo([coords[1], coords[0]], 19, { duration: 1.1 });
+            setTimeout(() => setModalPIT({ ...fila }), 900);
+        } else {
+            setModalPIT({ ...fila });
+        }
+    };
+
+    const alternarPresentacion = () => {
+        const entrar = !presentacion;
+        setPresentacion(entrar);
+        try {
+            if (entrar) document.documentElement.requestFullscreen?.();
+            else if (document.fullscreenElement) document.exitFullscreen?.();
+        } catch {
+            /* la pantalla completa puede estar bloqueada: el modo presentación funciona igual */
+        }
+        setTimeout(() => { mapa?.invalidateSize(); centrarEnPit(); }, 350);
+    };
+
+    // Al abrir, el mapa se encuadra en el PIT (una sola vez, cuando ya están los lotes).
+    useEffect(() => {
+        if (!soloPIT || !mapa || !pitListo || filasPit.length === 0 || encuadradoRef.current) return;
+        encuadradoRef.current = true;
+        centrarEnPit();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [mapa, pitListo, filasPit]);
+
+    // El tamaño de los pins acompaña al zoom.
+    useEffect(() => {
+        if (!soloPIT || !mapa) return undefined;
+        const ajustar = () => mapa.getContainer().style.setProperty("--pit-pin", `${tamanoPinPorZoom(mapa.getZoom())}px`);
+        ajustar();
+        mapa.on("zoomend", ajustar);
+        return () => mapa.off("zoomend", ajustar);
+    }, [mapa, soloPIT]);
+
+    // Si se sale de la pantalla completa con Esc, termina el modo presentación.
+    useEffect(() => {
+        if (!soloPIT) return undefined;
+        const alCambiar = () => { if (!document.fullscreenElement) setPresentacion(false); };
+        document.addEventListener("fullscreenchange", alCambiar);
+        return () => document.removeEventListener("fullscreenchange", alCambiar);
+    }, [soloPIT]);
+
+    const capasPanelPit = [
+        { id: "lotes", etiqueta: "Trazado de lotes", color: "#fde68a", activa: !!capasActivas.lotespit, alternar: () => toggleCapaPrincipal("lotespit") },
+        { id: "uso", etiqueta: "Uso de suelo", color: "#8860b8", activa: !!capasActivas.usosuelopit, alternar: () => toggleCapaPrincipal("usosuelopit") },
+        { id: "fases", etiqueta: "Fases PIT", color: "#38bdf8", activa: !!capasActivas["Planificación Sección Sur"] && !!subCapasSur.PIT, alternar: () => alternarSubSur("PIT") },
+        { id: "plcc", etiqueta: "PLC C", color: "#f59e0b", activa: !!capasActivas["Planificación Sección Sur"] && !!subCapasSur["PLC-C"], alternar: () => alternarSubSur("PLC-C") },
+        { id: "plcf", etiqueta: "PLC F", color: "#f472b6", activa: !!capasActivas["Planificación Sección Sur"] && !!subCapasSur["PLC-F"], alternar: () => alternarSubSur("PLC-F") },
+    ];
+
+    // Guarda un lote desde la tabla (estado y/o situacion). Manda el paquete completo del lote, igual que el formulario,
+    // para que los datos que solo estaban en la ficha de texto queden guardados en la base la primera vez.
+    const guardarFilaPit = async (fila, parche, redibujar = true) => {
+        const nueva = await servicioPitLotes.guardar(fila.id, armarCambiosPit({ ...valoresEditor(fila), ...parche }));
+        setPitInfo((prev) => ({ ...prev, [nueva.id_mapa]: nueva }));
+        if (redibujar) setPitVersion((v) => v + 1);
+        return nueva;
+    };
+
+    // Cambio en bloque: de a un lote, en orden. Si alguno falla, sigue con el resto y lo informa.
+    const cambiarVariosPit = async (filas, parche, alAvanzar) => {
+        let ok = 0;
+        const errores = [];
+        for (let i = 0; i < filas.length; i += 1) {
+            try {
+                await guardarFilaPit(filas[i], parche, false);
+                ok += 1;
+            } catch {
+                errores.push(filas[i].id);
+            }
+            alAvanzar(i + 1);
+        }
+        setPitVersion((v) => v + 1);
+        return { ok, errores };
     };
 
     const valoresEditor = (m) => ({
@@ -1389,7 +1504,7 @@ useEffect(() => {
     }
 }, [mapa]);
     return (
-        <div className="mapa-contenedor">
+        <div className={`mapa-contenedor${soloPIT ? " pit-pro" : ""}${presentacion ? " pit-presentacion" : ""}`}>
             {/* Modal info lote PIT */}
             {modalPIT && (
                 <FichaLotePIT
@@ -1415,37 +1530,48 @@ useEffect(() => {
             )}
 
 
+            {soloPIT && (
+
+
+                <PitPanelCapas
+
+
+                    logo={parcasLogo}
+
+
+                    tipoMapa={tipoMapa}
+
+
+                    onTipoMapa={setTipoMapa}
+
+
+                    capas={capasPanelPit}
+
+
+                    onDescargar={descargarPlanilla}
+
+
+                    onPresentar={alternarPresentacion}
+
+
+                    usuario={user?.cuil_cuit}
+
+
+                    onSalir={() => logout()}
+
+
+             />
+
+
+            )}
+
+
+
             <div className={`panel-lateral${panelColapsado ? " panel-colapsado" : ""}`}>
 
                 {/* LOGO */}
 
                 <div className="logo-container" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-                    <button
-                        onClick={() => logout()}
-                        title="Cerrar sesión"
-                        style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "7px 16px",
-                            borderRadius: 8,
-                            border: "none",
-                            background: "#1E88E5",
-                            color: "#ffffff",
-                            fontWeight: 800,
-                            fontSize: 12,
-                            cursor: "pointer",
-                            whiteSpace: "nowrap",
-                            boxShadow: "0 2px 8px rgba(30,136,229,0.4)",
-                        }}
-                    >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                        Salir
-                    </button>
                     <img src={parcasLogo} alt="Logo PARCAS" className="logo-parcas" />
                 </div>
 
@@ -1482,11 +1608,7 @@ useEffect(() => {
                             onClick={descargarPlanilla}
                             disabled={!pitListo}
                             title="Descarga un Excel con todos los lotes y sus datos"
-                            style={{
-                                width: "100%", padding: "9px 10px", borderRadius: 9, border: "1px solid #1a303e",
-                                background: pitListo ? "#1a303e" : "#9aa7b1", color: "#fff", fontWeight: 700, fontSize: 13,
-                                cursor: pitListo ? "pointer" : "default", display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
-                            }}
+                            className="pc-planilla"
                         >
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1495,6 +1617,18 @@ useEffect(() => {
                             </svg>
                             Descargar planilla (Excel)
                         </button>
+                    </div>
+                    <div className="capa-item">
+                        <div className="pc-segmento">
+                            {[["mapa", "Mapa"], ["tabla", "Tabla"]].map(([clave, etiqueta]) => (
+                                <button
+                                    key={clave}
+                                    type="button"
+                                    onClick={() => setVista(clave)}
+                                    className={vista === clave ? "activo" : ""}
+                                >{etiqueta}</button>
+                            ))}
+                        </div>
                     </div>
                     {!soloPIT && (<>                    <div className="capa-item">
     <label>
@@ -2191,6 +2325,18 @@ useEffect(() => {
                 </div>
 
                 </>)}
+                {/* Pie del panel: usuario y cierre de sesión */}
+                <div className="pc-pie">
+                    <div className="pc-pie__usuario">{user?.cuil_cuit || "Usuario"}</div>
+                    <button type="button" className="pc-salir" onClick={() => logout()} title="Cerrar sesión">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        Cerrar sesión
+                    </button>
+                </div>
                 {/* Toggle solo mobile: barra al pie del panel */}
                 <button
                     className="panel-toggle-mobile"
@@ -2220,6 +2366,39 @@ useEffect(() => {
             </button>
 
             <div className="mapa-area">
+                {soloPIT && (
+                    <>
+                        <PitBarraSuperior
+                            filas={filasPit}
+                            vista={vista}
+                            onVista={setVista}
+                            onElegir={elegirLotePit}
+                            onCentrar={() => { setVista("mapa"); centrarEnPit(); }}
+                            onDescargar={descargarPlanilla}
+                            onPresentar={alternarPresentacion}
+                        />
+                        {!pitListo && <PitCargando />}
+                        {vista === "mapa" && pitListo && (
+                            <>
+                                <PitIndicadores resumen={resumen} capasActivas={capasActivas} onAlternarEstado={alternarEstadoPit} />
+                                <PitLeyenda resumen={resumen} capasActivas={capasActivas} onAlternarEstado={alternarEstadoPit} />
+                            </>
+                        )}
+                    </>
+                )}
+                {vista === "tabla" && (
+                    <TablaLotesPIT
+                        filas={filasPit}
+                        puedeEditar={puedeEditarPIT}
+                        cargando={!pitListo}
+                        onVerFicha={(fila) => setModalPIT({ ...fila })}
+                        onCambiar={guardarFilaPit}
+                        onCambiarVarios={cambiarVariosPit}
+                        onExportar={descargarPlanilla}
+                        onVolverAlMapa={() => setVista("mapa")}
+                        margenSuperior={soloPIT ? 84 : 0}
+                    />
+                )}
                 <MapContainer
                     center={[-27.5298, -58.8044]}
                     zoom={14}
@@ -2515,11 +2694,11 @@ useEffect(() => {
                                 }
                                 return {
                                     fillColor: color,
-                                    fillOpacity: 0.28,
+                                    fillOpacity: soloPIT ? 0.14 : 0.28,
                                     color: color,
-                                    weight: 3,
-                                    opacity: 1,
-                                    dashArray: "6 5",
+                                    weight: soloPIT ? 1.8 : 3,
+                                    opacity: soloPIT ? 0.9 : 1,
+                                    dashArray: soloPIT ? "3 6" : "6 5",
                                 };
                             }}
                             onEachFeature={crearOnEachFeature("usosuelopit")}
@@ -2532,9 +2711,9 @@ useEffect(() => {
                             key={`lotespit-${geoJsonKey}`}
                             data={geojsonData.lotespit}
                             style={() => ({
-                                color: "#ff6600",
-                                weight: 1.5,
-                                opacity: 0.85,
+                                color: soloPIT ? "#fff4cc" : "#ff6600",
+                                weight: soloPIT ? 1.1 : 1.5,
+                                opacity: soloPIT ? 0.8 : 0.85,
                             })}
                         />
                     )}
@@ -2547,6 +2726,10 @@ useEffect(() => {
                                 key={`${capa}-${geoJsonKey}-${pitVersion}`}
                                 data={pinsPorEstado[valor]}
                                 pointToLayer={(feature, latlng) => {
+                                    if (soloPIT) {
+                                        const datosIcono = datosPin(feature, valor);
+                                        return L.marker(latlng, { icon: iconoPinPro(valor, datosIcono.situacion) });
+                                    }
                                     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="11" height="16">
                                         <path d="M12 0C7.16 0 3 4.16 3 9c0 6.75 9 21 9 21s9-14.25 9-21c0-4.84-4.16-9-9-9z" fill="${color}" stroke="${borde}" stroke-width="1.5"/>
                                         <circle cx="12" cy="9" r="4" fill="white" opacity="0.85"/>
@@ -2572,10 +2755,11 @@ useEffect(() => {
                                         datos.empresa ? `<b>Empresa:</b> ${datos.empresa}`: null,
                                     ].filter(Boolean).join("<br/>");
                                     if (tooltip) {
-                                        layer.bindTooltip(tooltip, {
+                                        layer.bindTooltip(soloPIT ? tooltipPro(datos) : tooltip, {
                                             permanent: false,
                                             direction: "top",
-                                            className: "sc-tooltipHover",
+                                            className: soloPIT ? "pit-tooltip" : "sc-tooltipHover",
+                                            offset: soloPIT ? [0, -16] : [0, 0],
                                             sticky: true,
                                         });
                                     }

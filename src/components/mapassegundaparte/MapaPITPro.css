@@ -1,0 +1,276 @@
+/* =========================================================================
+   MAPA PIT — aspecto "pro" del visor de nivel 8 (pantalla de computadora).
+   Todo está acotado a .pit-pro: los demás niveles del mapa no se ven afectados.
+   Paleta de la familia de nivel 6: azul marino + turquesa.
+   ========================================================================= */
+
+.pit-pro {
+  --pit-navy-950: #051821;
+  --pit-navy-900: #0b2a3a;
+  --pit-navy-700: #06405c;
+  --pit-teal: #148d8d;
+  --pit-teal-claro: #6fd6d6;
+  --pit-celeste: #2aaad1;
+  --pit-texto: #eaf3f7;
+  --pit-texto-suave: rgba(234, 243, 247, 0.66);
+  --pit-vidrio: rgba(8, 31, 46, 0.76);
+  --pit-vidrio-borde: rgba(255, 255, 255, 0.13);
+  --pit-sombra: 0 10px 34px rgba(2, 14, 22, 0.42);
+  --pit-radio: 16px;
+  --pit-pin: 22px;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+/* El panel viejo y su botón de plegar no se usan en este modo. */
+.pit-pro > .panel-lateral,
+.pit-pro .panel-toggle-btn,
+.pit-pro .panel-toggle-mobile { display: none !important; }
+
+/* ---------------------------------------------------------------- PANEL */
+.pit-panel {
+  width: 288px;
+  flex: 0 0 288px;
+  height: 100dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--pit-navy-950) 0%, var(--pit-navy-900) 48%, var(--pit-navy-700) 100%);
+  color: var(--pit-texto);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  transition: width 0.3s ease, flex-basis 0.3s ease, opacity 0.2s ease;
+  overflow: hidden;
+  z-index: 1300;
+}
+.pit-presentacion .pit-panel { width: 0; flex-basis: 0; opacity: 0; border: 0; }
+
+.pit-panel__marca { padding: 22px 20px 16px; }
+.pit-panel__logo {
+  background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.pit-panel__logo img { height: 46px; width: auto; display: block; }
+.pit-panel__sub {
+  margin-top: 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--pit-teal-claro); text-align: center;
+}
+
+.pit-panel__cuerpo { flex: 1; overflow-y: auto; padding: 4px 16px 12px; }
+.pit-panel__cuerpo::-webkit-scrollbar { width: 6px; }
+.pit-panel__cuerpo::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 6px; }
+
+.pit-seccion { margin-top: 20px; }
+.pit-seccion__titulo {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--pit-texto-suave); margin: 0 4px 9px;
+}
+
+/* Selector de mapa base */
+.pit-base { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pit-base button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; cursor: pointer;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
+  color: var(--pit-texto-suave); font: inherit; font-size: 12.5px; font-weight: 600; transition: all 0.15s ease;
+}
+.pit-base button:hover { background: rgba(255, 255, 255, 0.09); color: var(--pit-texto); }
+.pit-base button.activo {
+  color: #fff; border-color: var(--pit-teal);
+  background: linear-gradient(135deg, rgba(20, 141, 141, 0.45), rgba(42, 170, 209, 0.25));
+  box-shadow: inset 0 0 0 1px rgba(111, 214, 214, 0.25);
+}
+.pit-base svg { width: 22px; height: 22px; }
+
+/* Interruptores de capas */
+.pit-capa {
+  display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; margin-bottom: 4px; cursor: pointer;
+  border-radius: 11px; border: 1px solid transparent; background: transparent; color: var(--pit-texto); font: inherit;
+  font-size: 13.5px; font-weight: 500; text-align: left; transition: background 0.15s ease;
+}
+.pit-capa:hover { background: rgba(255, 255, 255, 0.07); }
+.pit-capa__muestra { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; border: 2px solid; }
+.pit-capa__txt { flex: 1; }
+.pit-switch {
+  width: 34px; height: 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); position: relative;
+  flex-shrink: 0; transition: background 0.18s ease;
+}
+.pit-switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.18s ease;
+}
+.pit-capa.activa .pit-switch { background: var(--pit-teal); }
+.pit-capa.activa .pit-switch::after { transform: translateX(14px); }
+.pit-capa:not(.activa) { color: var(--pit-texto-suave); }
+
+/* Botones de acción del panel */
+.pit-accion {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 13px; margin-bottom: 8px; cursor: pointer;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05);
+  color: var(--pit-texto); font: inherit; font-size: 13.5px; font-weight: 600; transition: all 0.15s ease;
+}
+.pit-accion:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(111, 214, 214, 0.5); }
+.pit-accion svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--pit-teal-claro); }
+.pit-accion--principal { background: linear-gradient(135deg, var(--pit-teal), #0f7a8c); border-color: transparent; }
+.pit-accion--principal svg { color: #fff; }
+
+/* Pie con el usuario */
+.pit-panel__pie { padding: 14px 16px 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.pit-usuario { display: flex; align-items: center; gap: 11px; margin-bottom: 11px; }
+.pit-usuario__av {
+  width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--pit-celeste), var(--pit-teal)); font-weight: 800; font-size: 15px; color: #fff;
+}
+.pit-usuario__n { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.pit-usuario__r { font-size: 11.5px; color: var(--pit-texto-suave); }
+.pit-salir {
+  width: 100%; padding: 9px; border-radius: 11px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.04); color: var(--pit-texto);
+  transition: all 0.15s ease;
+}
+.pit-salir:hover { background: rgba(220, 38, 38, 0.22); border-color: rgba(248, 113, 113, 0.6); }
+
+/* ------------------------------------------------------- BARRA SUPERIOR */
+.pit-top {
+  position: absolute; top: 16px; left: 16px; right: 16px; z-index: 1200; display: flex; align-items: center; gap: 14px;
+  padding: 10px 14px; border-radius: var(--pit-radio); color: var(--pit-texto);
+  background: var(--pit-vidrio); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--pit-vidrio-borde); box-shadow: var(--pit-sombra);
+}
+.pit-top__titulo { min-width: 0; margin-right: 4px; }
+.pit-top__sup { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--pit-teal-claro); }
+.pit-top__t { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+
+.pit-buscar { position: relative; flex: 1; max-width: 460px; margin-left: auto; }
+.pit-buscar__campo {
+  display: flex; align-items: center; gap: 9px; padding: 0 13px; height: 40px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.12); transition: all 0.15s ease;
+}
+.pit-buscar__campo:focus-within { background: rgba(255, 255, 255, 0.15); border-color: var(--pit-teal-claro); }
+.pit-buscar svg { width: 18px; height: 18px; color: var(--pit-texto-suave); flex-shrink: 0; }
+.pit-buscar input {
+  flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; font: inherit; font-size: 14px;
+}
+.pit-buscar input::placeholder { color: var(--pit-texto-suave); }
+.pit-buscar__lista {
+  position: absolute; top: 48px; left: 0; right: 0; max-height: 340px; overflow-y: auto; padding: 6px; border-radius: 14px;
+  background: rgba(8, 31, 46, 0.96); border: 1px solid var(--pit-vidrio-borde); box-shadow: var(--pit-sombra);
+}
+.pit-buscar__item {
+  display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 11px; border: 0; background: transparent; cursor: pointer;
+  border-radius: 10px; color: var(--pit-texto); font: inherit; text-align: left;
+}
+.pit-buscar__item:hover, .pit-buscar__item.sel { background: rgba(255, 255, 255, 0.1); }
+.pit-buscar__item b { font-size: 13.5px; }
+.pit-buscar__item small { display: block; font-size: 11.5px; color: var(--pit-texto-suave); }
+.pit-buscar__vacio { padding: 14px; text-align: center; font-size: 13px; color: var(--pit-texto-suave); }
+
+.pit-top__acciones { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.pit-vista { display: flex; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.1); }
+.pit-vista button {
+  padding: 7px 16px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+  background: transparent; color: var(--pit-texto-suave); transition: all 0.15s ease;
+}
+.pit-vista button.activo { background: #fff; color: var(--pit-navy-900); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.pit-icono {
+  width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--pit-texto); transition: all 0.15s ease;
+}
+.pit-icono:hover { background: rgba(255, 255, 255, 0.18); border-color: var(--pit-teal-claro); }
+.pit-icono svg { width: 19px; height: 19px; }
+
+/* ------------------------------------------------------------ INDICADORES */
+.pit-kpis { position: absolute; top: 90px; left: 16px; z-index: 1150; display: flex; gap: 12px; flex-wrap: wrap; max-width: calc(100% - 32px); }
+.pit-kpi {
+  position: relative; min-width: 150px; padding: 12px 16px 13px; border-radius: var(--pit-radio); color: var(--pit-texto); text-align: left;
+  background: var(--pit-vidrio); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--pit-vidrio-borde); box-shadow: var(--pit-sombra); font: inherit; overflow: hidden;
+}
+button.pit-kpi { cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease; }
+button.pit-kpi:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
+.pit-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k, var(--pit-teal)); }
+.pit-kpi.apagado { opacity: 0.45; }
+.pit-kpi__tit { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--pit-texto-suave); display: flex; align-items: center; gap: 7px; }
+.pit-kpi__punto { width: 9px; height: 9px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1); }
+.pit-kpi__num { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.pit-kpi__det { font-size: 12px; color: var(--pit-texto-suave); margin-top: 1px; }
+.pit-kpi--dona { display: flex; align-items: center; gap: 14px; padding-right: 18px; }
+.pit-dona { width: 74px; height: 74px; flex-shrink: 0; }
+
+/* --------------------------------------------------------------- LEYENDA */
+.pit-leyenda {
+  position: absolute; left: 16px; bottom: 28px; z-index: 1150; width: 236px; padding: 14px 15px; border-radius: var(--pit-radio);
+  color: var(--pit-texto); background: var(--pit-vidrio); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--pit-vidrio-borde); box-shadow: var(--pit-sombra);
+}
+.pit-leyenda h4 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pit-texto-suave); }
+.pit-leyenda h4 + .pit-leyenda__fila { margin-top: 0; }
+.pit-leyenda__fila {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 4px; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: 13px; text-align: left; border-radius: 8px;
+}
+button.pit-leyenda__fila { cursor: pointer; }
+button.pit-leyenda__fila:hover { background: rgba(255, 255, 255, 0.08); }
+.pit-leyenda__fila.apagada { opacity: 0.4; }
+.pit-leyenda__fila b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.pit-leyenda__sep { height: 1px; background: rgba(255, 255, 255, 0.1); margin: 10px 0; }
+.pit-pastilla { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); flex-shrink: 0; }
+.pit-pastilla--sit { width: 12px; height: 12px; margin: 0 3px; }
+
+.pit-cargando {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%); z-index: 1250; padding: 9px 18px; border-radius: 999px;
+  background: var(--pit-vidrio); color: var(--pit-texto); font-size: 13px; font-weight: 600; box-shadow: var(--pit-sombra);
+  border: 1px solid var(--pit-vidrio-borde); backdrop-filter: blur(10px);
+}
+
+/* ------------------------------------------------------------------ PINS */
+.pit-pin-wrap { background: transparent !important; border: 0 !important; }
+.pit-pin {
+  position: absolute; left: 0; top: 0; width: var(--pit-pin); height: var(--pit-pin); transform: translate(-50%, -50%);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;
+  font-size: calc(var(--pit-pin) * 0.46); letter-spacing: 0; line-height: 1; cursor: pointer;
+  background: radial-gradient(circle at 32% 28%, var(--c-claro) 0%, var(--c) 58%, var(--c-oscuro) 100%);
+  border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.15);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.pit-pin:hover { transform: translate(-50%, -50%) scale(1.28); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.35); z-index: 5; }
+.pit-pin__sit {
+  position: absolute; right: -4px; top: -4px; width: calc(var(--pit-pin) * 0.44); height: calc(var(--pit-pin) * 0.44);
+  min-width: 8px; min-height: 8px; border-radius: 50%; border: 2px solid #fff; background: var(--s); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* -------------------------------------------------------------- TOOLTIPS */
+.leaflet-tooltip.pit-tooltip {
+  padding: 0; border: 0; border-radius: 12px; background: transparent; box-shadow: none; white-space: normal;
+}
+.leaflet-tooltip.pit-tooltip::before { display: none; }
+.pit-tip {
+  min-width: 170px; max-width: 250px; padding: 10px 13px; border-radius: 12px; color: #eaf3f7; font-family: inherit;
+  background: rgba(8, 31, 46, 0.94); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 10px 28px rgba(2, 14, 22, 0.5);
+}
+.pit-tip__t { font-size: 13.5px; font-weight: 800; }
+.pit-tip__s { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 12px; color: rgba(234, 243, 247, 0.78); }
+.pit-tip__p { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.pit-tip__e { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 12.5px; font-weight: 600; }
+.pit-tip__sit { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+/* ----------------------------------------------- CONTROLES DE LEAFLET */
+.pit-pro .leaflet-top.leaflet-left { top: auto; bottom: 28px; left: auto; right: 16px; }
+.pit-pro .leaflet-control-zoom {
+  border: 1px solid var(--pit-vidrio-borde) !important; border-radius: 14px !important; overflow: hidden;
+  background: var(--pit-vidrio); backdrop-filter: blur(12px); box-shadow: var(--pit-sombra) !important;
+}
+.pit-pro .leaflet-control-zoom a {
+  width: 40px !important; height: 40px !important; line-height: 40px !important; font-size: 20px !important;
+  background: transparent !important; color: var(--pit-texto) !important; border: 0 !important; transition: background 0.15s ease;
+}
+.pit-pro .leaflet-control-zoom a:hover { background: rgba(255, 255, 255, 0.16) !important; }
+.pit-pro .leaflet-control-zoom-in { border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important; }
+.pit-pro .leaflet-control-attribution { background: rgba(8, 31, 46, 0.6) !important; color: rgba(234, 243, 247, 0.7) !important; border-radius: 8px 0 0 0; font-size: 10px; }
+.pit-pro .leaflet-control-attribution a { color: var(--pit-teal-claro) !important; }
+
+/* La tabla de lotes toma la misma tipografía */
+.pit-pro .pit-tabla-raiz { font-family: inherit; }
+
+@media (max-width: 1100px) {
+  .pit-top__t { font-size: 15px; }
+  .pit-kpi { min-width: 128px; }
+  .pit-kpi__num { font-size: 25px; }
+}

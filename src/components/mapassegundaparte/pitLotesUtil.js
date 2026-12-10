@@ -48,6 +48,28 @@ export const GRUPOS_FLAGS = [
     },
 ];
 
+// Superficie escrita como texto -> número de m². Entiende "1.186,35", "5000", "6.000" y "15641.46M2".
+export const superficieNumerica = (texto) => {
+    if (!texto) return 0;
+    const t = String(texto).replace(/m\s*2|m²/gi, "").replace(/[^0-9.,]/g, "");
+    if (!t) return 0;
+    if (t.includes(",")) return parseFloat(t.replace(/\./g, "").replace(",", ".")) || 0;
+    if (/^\d{1,3}(\.\d{3})+$/.test(t)) return parseFloat(t.replace(/\./g, "")) || 0;
+    return parseFloat(t) || 0;
+};
+
+const TEXTOS_PIT = ["manzana", "lote", "medidas", "superficie", "empresa", "observaciones"];
+const FLAGS_PIT = GRUPOS_FLAGS.flatMap((g) => g.campos.map((c) => c.campo));
+
+// Paquete completo que se manda al back al guardar un lote (lo usan el formulario y la tabla). Se envían todos
+// los campos: el back solo registra en el historial los que realmente cambiaron.
+export const armarCambiosPit = (valores) => {
+    const cambios = { estado: valores.estado, empresa_tipo: valores.empresa_tipo || "", situacion: valores.situacion || "" };
+    TEXTOS_PIT.forEach((c) => { cambios[c] = valores[c] ?? ""; });
+    FLAGS_PIT.forEach((c) => { cambios[c] = Number(valores[c]) === 1; });
+    return cambios;
+};
+
 // Etiquetas de las casillas marcadas, para mostrar un resumen en la ficha del lote.
 export const resumenFlags = (info, titulo) => {
     const grupo = GRUPOS_FLAGS.find((g) => g.titulo === titulo);
